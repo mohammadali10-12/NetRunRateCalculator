@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Net Run Rate Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+
+  <div class="bg-white shadow-xl rounded-xl w-full max-w-3xl p-6">
+    <h1 class="text-2xl font-bold text-center mb-6">
+      🏏 Net Run Rate Calculator
+    </h1>
+
+    <!-- Match Type -->
+    <div class="mb-4">
+      <label class="block font-semibold mb-1">Match Type</label>
+      <select id="matchType" class="w-full border rounded p-2">
+        <option value="20">T20 (20 Overs)</option>
+        <option value="50">ODI (50 Overs)</option>
+        <option value="custom">Custom Overs</option>
+      </select>
+    </div>
+
+    <div id="customOversBox" class="mb-4 hidden">
+      <label class="block font-semibold mb-1">Total Match Overs</label>
+      <input id="customOvers" type="number" class="w-full border rounded p-2" placeholder="e.g. 15">
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-4">
+      <!-- Runs Scored -->
+      <div>
+        <label class="font-semibold">Runs Scored</label>
+        <input id="runsScored" type="number" class="w-full border rounded p-2">
+      </div>
+
+      <!-- Overs Faced -->
+      <div>
+        <label class="font-semibold">Overs Faced (e.g. 19.4)</label>
+        <input id="oversFaced" type="text" class="w-full border rounded p-2">
+      </div>
+
+      <!-- Runs Conceded -->
+      <div>
+        <label class="font-semibold">Runs Conceded</label>
+        <input id="runsConceded" type="number" class="w-full border rounded p-2">
+      </div>
+
+      <!-- Overs Bowled -->
+      <div>
+        <label class="font-semibold">Overs Bowled (e.g. 20)</label>
+        <input id="oversBowled" type="text" class="w-full border rounded p-2">
+      </div>
+    </div>
+
+    <div class="flex gap-4 mt-6">
+      <button onclick="calculateNRR()" class="flex-1 bg-blue-600 text-white p-3 rounded font-semibold hover:bg-blue-700">
+        Calculate NRR
+      </button>
+      <button onclick="resetForm()" class="flex-1 bg-gray-300 p-3 rounded font-semibold">
+        Reset
+      </button>
+    </div>
+
+    <div id="result" class="mt-6 text-center text-xl font-bold"></div>
+  </div>
+
+<script>
+function oversToBalls(overs) {
+  const parts = overs.toString().split(".");
+  const o = parseInt(parts[0]) || 0;
+  const b = parseInt(parts[1]) || 0;
+
+  if (b > 5) return null;
+  return (o * 6) + b;
+}
+
+function calculateNRR() {
+  const runsScored = Number(document.getElementById("runsScored").value);
+  const runsConceded = Number(document.getElementById("runsConceded").value);
+  const oversFacedInput = document.getElementById("oversFaced").value;
+  const oversBowledInput = document.getElementById("oversBowled").value;
+  const matchType = document.getElementById("matchType").value;
+  const customOvers = Number(document.getElementById("customOvers").value);
+
+  let maxOvers = matchType === "custom" ? customOvers : Number(matchType);
+
+  const ballsFaced = oversToBalls(oversFacedInput);
+  const ballsBowled = oversToBalls(oversBowledInput);
+
+  if (ballsFaced === null || ballsBowled === null) {
+    showError("Invalid overs format (balls must be 0–5)");
+    return;
+  }
+
+  const facedOvers = ballsFaced / 6;
+  const bowledOvers = ballsBowled / 6;
+
+  const usedFacedOvers = facedOvers < maxOvers ? maxOvers : facedOvers;
+  const usedBowledOvers = bowledOvers < maxOvers ? maxOvers : bowledOvers;
+
+  if (usedFacedOvers === 0 || usedBowledOvers === 0) {
+    showError("Overs cannot be zero");
+    return;
+  }
+
+  const nrr = (runsScored / usedFacedOvers) - (runsConceded / usedBowledOvers);
+
+  document.getElementById("result").innerHTML =
+    `<span class="${nrr >= 0 ? 'text-green-600' : 'text-red-600'}">
+      Net Run Rate: ${nrr.toFixed(3)}
+     </span>`;
+}
+
+function showError(msg) {
+  document.getElementById("result").innerHTML =
+    `<span class="text-red-600">${msg}</span>`;
+}
+
+function resetForm() {
+  document.querySelectorAll("input").forEach(i => i.value = "");
+  document.getElementById("result").innerHTML = "";
+}
+
+document.getElementById("matchType").addEventListener("change", e => {
+  document.getElementById("customOversBox").classList.toggle(
+    "hidden",
+    e.target.value !== "custom"
+  );
+});
+</script>
+
+</body>
+</html>
